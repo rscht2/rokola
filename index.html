@@ -118,6 +118,7 @@
     $('#recent').querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { const l = load(); l.splice(+b.dataset.rm, 1); save(l); paintRecent(); });
   }
   function open(srv) {
+    srv = parseServer(srv.host) || srv; // las guardadas con una versión anterior se abren con la dirección actual
     remember(srv);
     toast('Abriendo la rocola… Si no carga, revisa que estés en el Wi-Fi del local o escanea de nuevo.');
     setTimeout(() => { location.href = srv.url; }, 350);

@@ -1,5 +1,5 @@
 // La app abre aunque no haya internet (solo hace falta el Wi-Fi del local para llegar a la rocola)
-const CACHE = 'rokola-v3';
+const CACHE = 'rokola-v4';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-192.png', './icon-maskable-512.png', './apple-touch-icon.png', './favicon.png'];
 const JSQR = 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js';
 
