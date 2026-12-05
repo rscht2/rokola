@@ -194,6 +194,20 @@
   window.addEventListener('appinstalled', () => { $('#installCard').hidden = true; toast('✓ App instalada'); });
 
   // ── Llegó con un enlace ?s=IP:puerto (por ejemplo desde un QR que apunta a esta app) ──
+  // ── Llegó desde el botón «App» de la rocola (?add=IP:puerto): solo la guarda y deja instalar, sin salir de aquí ──
+  const addM = location.search.match(/[?&]add=([^&#]+)/);
+  if (addM) {
+    history.replaceState(null, '', location.pathname);
+    const srv = parseServer(decodeURIComponent(addM[1]));
+    if (srv) {
+      if (standalone) open(srv);
+      else {
+        remember(srv);
+        document.querySelector('.brand').after($('#installCard')); // instalar primero
+        toast('✓ Rokola guardada. Instala la app y ábrela desde tu pantalla de inicio.');
+      }
+    }
+  }
   if (/[?&#]s=/.test(location.href)) { const srv = parseServer(location.href); if (srv) { history.replaceState(null, '', location.pathname); open(srv); } }
   paintRecent();
 
