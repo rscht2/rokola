@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#0f0f17" />
+<meta name="description" content="Escanea el QR de la rocola del local y pide tus canciones." />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Rokola" />
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="icon" href="favicon.png" type="image/png" />
+<link rel="apple-touch-icon" href="apple-touch-icon.png" />
+<title>Rokola Digital</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root { --bg: #0f0f17; --surface: #1a1a2e; --surface2: #25253d; --line: #ffffff14; --accent: #a259ff; --accent2: #7c3aed; --text: #f2f2f5; --muted: #9a9ab0; --danger: #ef4444; }
+  html, body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', -apple-system, Roboto, sans-serif; min-height: 100%; }
+  button, input { font: inherit; color: inherit; }
+  button { cursor: pointer; border: none; background: none; }
+  .wrap { max-width: 460px; margin: 0 auto; padding: calc(28px + env(safe-area-inset-top)) 20px calc(28px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 18px; min-height: 100vh; }
+  .brand { display: flex; align-items: center; gap: 14px; }
+  .brand img { width: 60px; height: 60px; }
+  .brand h1 { font-size: 1.5rem; font-weight: 800; }
+  .brand p { color: var(--muted); font-size: .88rem; margin-top: 2px; }
+  .btn { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; padding: 16px; border-radius: 14px; font-weight: 700; font-size: 1.05rem; background: var(--accent); color: #fff; }
+  .btn:active { transform: scale(.98); } .btn:disabled { opacity: .5; }
+  .btn.ghost { background: var(--surface2); }
+  .btn svg { width: 24px; height: 24px; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px; }
+  .card h2 { font-size: .8rem; text-transform: uppercase; letter-spacing: .8px; color: var(--muted); margin-bottom: 10px; }
+  .srv { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .srv:last-child { border-bottom: none; }
+  .srv .i { flex: 1; min-width: 0; }
+  .srv b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .srv small { color: var(--muted); font-size: .78rem; }
+  .srv .go { background: var(--accent); color: #fff; padding: 8px 14px; border-radius: 10px; font-weight: 700; font-size: .88rem; }
+  .srv .rm { color: var(--muted); padding: 6px 8px; }
+  .muted { color: var(--muted); font-size: .85rem; line-height: 1.5; }
+  .row { display: flex; gap: 8px; }
+  input[type=text] { flex: 1; min-width: 0; background: var(--surface2); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; outline: none; }
+  input[type=text]:focus { border-color: var(--accent); }
+  .mini { background: var(--surface2); padding: 12px 16px; border-radius: 12px; font-weight: 700; }
+  details summary { cursor: pointer; color: var(--muted); font-size: .88rem; }
+  details[open] summary { margin-bottom: 10px; }
+  #toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%) translateY(120px); background: #2a2a40; padding: 12px 18px; border-radius: 12px; font-size: .9rem; transition: transform .25s; max-width: 90vw; text-align: center; z-index: 30; }
+  #toast.show { transform: translateX(-50%) translateY(0); } #toast.err { background: #5a1f28; }
+  /* Escáner */
+  #scan { position: fixed; inset: 0; background: #000; display: none; z-index: 20; }
+  #scan.open { display: block; }
+  #scan video { width: 100%; height: 100%; object-fit: cover; }
+  #scan .frame { position: absolute; left: 50%; top: 45%; width: min(70vw, 300px); aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 22px; box-shadow: 0 0 0 100vmax #000a; border: 3px solid #ffffffcc; }
+  #scan .hint { position: absolute; left: 0; right: 0; top: calc(45% + min(35vw, 150px) + 24px); text-align: center; padding: 0 30px; font-weight: 600; text-shadow: 0 1px 4px #000; }
+  #scan .close { position: absolute; top: calc(16px + env(safe-area-inset-top)); right: 16px; width: 46px; height: 46px; border-radius: 50%; background: #000a; font-size: 1.3rem; }
+  .foot { margin-top: auto; text-align: center; color: var(--muted); font-size: .75rem; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand"><img src="favicon.png" alt="" /><div><h1>Rokola Digital</h1><p>Pide canciones para que suenen en el local</p></div></div>
+
+  <button class="btn" id="bScan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><rect x="7" y="7" width="10" height="10" rx="1"/></svg>Escanear el QR de la pantalla</button>
+  <p class="muted" style="margin-top:-8px">Apunta la cámara al código QR que aparece en la pantalla de la rocola. Tu celular debe estar conectado al <b>Wi-Fi del local</b>.</p>
+
+  <div class="card" id="recentCard" hidden>
+    <h2>Rocolas recientes</h2>
+    <div id="recent"></div>
+  </div>
+
+  <details class="card">
+    <summary>¿No funciona la cámara? Escribe la dirección</summary>
+    <div class="row"><input type="text" id="manual" inputmode="url" placeholder="Ej.: 192.168.1.20" autocomplete="off" /><button class="mini" id="bManual">Abrir</button></div>
+    <p class="muted" style="margin-top:8px">La dirección aparece debajo del QR en la pantalla de la rocola.</p>
+  </details>
+
+  <div class="card" id="installCard" hidden>
+    <h2>Instala la app</h2>
+    <p class="muted" id="installTxt"></p>
+    <button class="btn" id="bInstall" style="margin-top:12px" hidden>Instalar</button>
+  </div>
+
+  <p class="foot">La música suena en los altavoces del local. Esta app solo guarda en tu celular las direcciones de las rocolas que usaste.</p>
+</div>
+
+<div id="scan"><video id="video" playsinline muted></video><div class="frame"></div><div class="hint" id="scanHint">Buscando el código QR…</div><button class="close" id="bClose" aria-label="Cerrar">✕</button></div>
+<canvas id="cv" hidden></canvas>
+<div id="toast"></div>
+
+<script>
+(() => {
+  const $ = s => document.querySelector(s);
+  let tt; const toast = (m, err) => { const t = $('#toast'); t.textContent = m; t.className = 'show' + (err ? ' err' : ''); clearTimeout(tt); tt = setTimeout(() => t.className = '', 3500); };
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  // ── Direcciones: solo se abren rocolas de la red local (evita que un QR ajeno lleve a otro sitio) ──
+  const PRIVATE = h => /^10\./.test(h) || /^192\.168\./.test(h) || /^172\.(1[6-9]|2\d|3[01])\./.test(h) || /^169\.254\./.test(h) || /\.local$/i.test(h) || h === 'localhost' || h === '127.0.0.1';
+  function parseServer(text) {
+    let s = String(text || '').trim();
+    if (!s) return null;
+    const m = s.match(/[#?&]s=([^&#]+)/); // enlace del tipo ...?s=192.168.1.20:6595
+    if (m) s = decodeURIComponent(m[1]);
+    if (!/^https?:\/\//i.test(s)) s = 'http://' + s;
+    let u; try { u = new URL(s); } catch (e) { return null; }
+    if (!/^https?:$/.test(u.protocol) || !PRIVATE(u.hostname)) return null;
+    const port = u.port || (u.protocol === 'https:' ? '' : '6595');
+    const host = u.hostname + (port ? ':' + port : '');
+    return { host, url: `${u.protocol}//${host}/mobile.html` };
+  }
+  const load = () => { try { return JSON.parse(localStorage.getItem('rocolas') || '[]'); } catch (e) { return []; } };
+  const save = list => localStorage.setItem('rocolas', JSON.stringify(list.slice(0, 6)));
+  function remember(srv) { save([Object.assign({ at: Date.now() }, srv), ...load().filter(x => x.host !== srv.host)]); }
+  function ago(t) { const m = Math.round((Date.now() - t) / 60000); if (m < 2) return 'hace un momento'; if (m < 60) return 'hace ' + m + ' min'; const h = Math.round(m / 60); if (h < 24) return 'hace ' + h + ' h'; const d = Math.round(h / 24); return 'hace ' + d + (d === 1 ? ' día' : ' días'); }
+  function paintRecent() {
+    const list = load();
+    $('#recentCard').hidden = !list.length;
+    $('#recent').innerHTML = list.map((x, i) => `<div class="srv"><div class="i"><b>${esc(x.host)}</b><small>Usada ${ago(x.at)}</small></div><button class="go" data-i="${i}">Abrir</button><button class="rm" data-rm="${i}" aria-label="Quitar">✕</button></div>`).join('');
+    $('#recent').querySelectorAll('[data-i]').forEach(b => b.onclick = () => open(list[+b.dataset.i]));
+    $('#recent').querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { const l = load(); l.splice(+b.dataset.rm, 1); save(l); paintRecent(); });
+  }
+  function open(srv) {
+    remember(srv);
+    toast('Abriendo la rocola… Si no carga, revisa que estés en el Wi-Fi del local o escanea de nuevo.');
+    setTimeout(() => { location.href = srv.url; }, 350);
+  }
+  function useText(text) {
+    const srv = parseServer(text);
+    if (!srv) { toast('Ese código no es de una rocola de la red del local', true); return false; }
+    open(srv); return true;
+  }
+
+  // ── Escáner: lector nativo del navegador o jsQR como respaldo (iPhone) ──
+  let stream = null, timer = null, detector = null, jsqrReady = null;
+  const hasDetector = 'BarcodeDetector' in window;
+  function loadJsQR() {
+    if (window.jsQR) return Promise.resolve();
+    return jsqrReady || (jsqrReady = new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js'; s.crossOrigin = 'anonymous'; s.onload = ok; s.onerror = () => { jsqrReady = null; ko(new Error('No se pudo cargar el lector de QR')); }; document.head.appendChild(s); }));
+  }
+  async function startScan() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { toast('Este navegador no permite usar la cámara. Escribe la dirección abajo.', true); return; }
+    try {
+      if (hasDetector) { try { detector = new BarcodeDetector({ formats: ['qr_code'] }); } catch (e) { detector = null; } }
+      if (!detector) await loadJsQR();
+      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
+    } catch (e) {
+      toast(e && e.name === 'NotAllowedError' ? 'Permite el uso de la cámara para escanear el QR' : (e.message || 'No se pudo abrir la cámara'), true);
+      return;
+    }
+    const v = $('#video'); v.srcObject = stream; await v.play().catch(() => {});
+    $('#scan').classList.add('open'); $('#scanHint').textContent = 'Buscando el código QR…';
+    const cv = $('#cv'), ctx = cv.getContext('2d', { willReadFrequently: true });
+    let busy = false;
+    timer = setInterval(async () => {
+      if (busy || !v.videoWidth) return; busy = true;
+      try {
+        let txt = null;
+        if (detector) { const r = await detector.detect(v); if (r.length) txt = r[0].rawValue; }
+        else {
+          const w = Math.min(640, v.videoWidth), h = Math.round(v.videoHeight * w / v.videoWidth);
+          cv.width = w; cv.height = h; ctx.drawImage(v, 0, 0, w, h);
+          const r = window.jsQR(ctx.getImageData(0, 0, w, h).data, w, h, { inversionAttempts: 'dontInvert' });
+          if (r) txt = r.data;
+        }
+        if (txt) {
+          if (parseServer(txt)) { if (navigator.vibrate) navigator.vibrate(30); stopScan(); useText(txt); }
+          else $('#scanHint').textContent = 'Ese QR no es el de la rocola. Busca el de la pantalla del local.';
+        }
+      } catch (e) {}
+      busy = false;
+    }, 250);
+  }
+  function stopScan() {
+    clearInterval(timer); timer = null;
+    if (stream) stream.getTracks().forEach(t => t.stop()); stream = null;
+    $('#scan').classList.remove('open');
+  }
+  $('#bScan').onclick = startScan;
+  $('#bClose').onclick = stopScan;
+  $('#bManual').onclick = () => useText($('#manual').value);
+  $('#manual').addEventListener('keydown', e => { if (e.key === 'Enter') useText(e.target.value); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && stream) stopScan(); });
+
+  // ── Instalar ──
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  let installEvt = null;
+  const ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  if (!standalone) {
+    $('#installCard').hidden = false;
+    $('#installTxt').innerHTML = ios ? 'En Safari toca <b>Compartir ⬆︎</b> y luego <b>Agregar a inicio</b>. Así la tienes a un toque cada vez que vengas.'
+      : 'Toca el menú <b>⋮</b> del navegador y elige <b>Instalar app</b> o <b>Agregar a la pantalla principal</b>.';
+  }
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; $('#installCard').hidden = false; $('#installTxt').textContent = 'Instálala y tendrás la rocola a un toque cada vez que vengas.'; $('#bInstall').hidden = false; });
+  $('#bInstall').onclick = async () => { if (!installEvt) return; installEvt.prompt(); const r = await installEvt.userChoice.catch(() => null); installEvt = null; if (r && r.outcome === 'accepted') $('#installCard').hidden = true; };
+  window.addEventListener('appinstalled', () => { $('#installCard').hidden = true; toast('✓ App instalada'); });
+
+  // ── Llegó con un enlace ?s=IP:puerto (por ejemplo desde un QR que apunta a esta app) ──
+  if (/[?&#]s=/.test(location.href)) { const srv = parseServer(location.href); if (srv) { history.replaceState(null, '', location.pathname); open(srv); } }
+  paintRecent();
+
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+})();
+</script>
+</body>
+</html>

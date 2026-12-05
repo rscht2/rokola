@@ -104,7 +104,7 @@
     if (!/^https?:$/.test(u.protocol) || !PRIVATE(u.hostname)) return null;
     const port = u.port || (u.protocol === 'https:' ? '' : '6595');
     const host = u.hostname + (port ? ':' + port : '');
-    return { host, url: `${u.protocol}//${host}/mobile.html` };
+    return { host, url: `${u.protocol}//${host}/mobile.html?app=1&from=rokola` };
   }
   const load = () => { try { return JSON.parse(localStorage.getItem('rocolas') || '[]'); } catch (e) { return []; } };
   const save = list => localStorage.setItem('rocolas', JSON.stringify(list.slice(0, 6)));
